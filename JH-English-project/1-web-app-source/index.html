@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Words Flash Cards (শব্দ ফ্ল্যাশকার্ড)</title>
+    <meta name="description" content="Interactive English-Bangla vocabulary flashcard application with audio pronunciation, voice and writing practice tests, category filters, and activity tracking." />
+    <meta property="og:title" content="Words Flash Cards (শব্দ ফ্ল্যাশকার্ড)" />
+    <meta property="og:description" content="Interactive English-Bangla vocabulary flashcard application with audio pronunciation, voice and writing practice tests, category filters, and activity tracking." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f0f4f8">
+    
+    <link rel="preload" href="/AkhandBangla-Bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.maateen.me/kalpurush/font.css">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/tailwind.min.css">
+    <link rel="stylesheet" href="/fontawesome.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="/video.css">
+    <link rel="stylesheet" href="/brand.css">
+</head>
+
+<body class="text-gray-800 dark:text-gray-100">
+
+    <!-- === HEADER (brand on left, Card/Word/Phrase view switch in middle, one-click Theme button on right) === -->
+    <div id="homeHeaderContainer" class="fixed-header-container">
+        <div class="header-inner-row">
+            <!-- Left: Brand -->
+            <div class="header-brand-group">
+                <div class="brand-mark" id="headerBrandMark"><i class="fas fa-layer-group" id="headerBrandIcon"></i></div>
+            </div>
+
+            <!-- Phones: category dropdown (replaces the Words/Phrases switch in the header) -->
+            <button id="mobileCatBtn" class="mobile-cat-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Categories">
+                <i class="fas fa-folder-open"></i><span id="mobileCatLabel">All Categories</span><i class="fas fa-chevron-down mobile-cat-caret"></i>
+            </button>
+
+            <!-- Middle: Card View & Phrase Switch Section -->
+            <div class="header-center-switch">
+                <div class="section-toggle header-section-toggle" id="sectionToggle">
+                    <button id="wordViewBtn" class="section-toggle-btn active" title="Words">
+                        <i class="fas fa-clone"></i>
+                        <span>Words</span>
+                    </button>
+                    <button id="phraseViewBtn" class="section-toggle-btn" title="Phrases">
+                        <i class="fas fa-comment-dots"></i>
+                        <span>Phrases</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Actions: Day/Night Toggle (Timer and Theme located on sides under Setting and Category buttons) -->
+            <div class="header-right-actions">
+                <div class="hdr-tools" role="toolbar" aria-label="Quick tools">
+                    <button id="hdrProgressBtn" class="hdr-tool" type="button" title="Progress" aria-label="Study progress" aria-haspopup="dialog" aria-expanded="false"><i class="fas fa-chart-simple"></i><span id="hdrProgressBadge" class="hdr-badge hidden"></span></button>
+                </div>
+                <!-- Day / night switch now lives in Settings > Appearance; this button only carries its logic -->
+                <button id="headerThemeBtn" class="theme-toggle-btn hidden" title="Toggle Day / Night Mode" tabindex="-1" aria-hidden="true">
+                    <i id="headerThemeIcon" class="fas fa-moon"></i>
+                    <span id="headerThemeLabel" class="hidden sm:inline">Night</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- === BACKGROUND THEME LAYER === -->
+    <div id="fullscreenBackdrop" class="fullscreen-backdrop" aria-hidden="true">
+        <div id="scenicThemeBg" class="scenic-theme-bg hidden"></div>
+        <div id="fullscreenBackdropVeil" class="fullscreen-backdrop-veil"></div>
+    </div>
+
+    <!-- === EDGE UNHIDE BUTTONS (shown when a sidebar is hidden) === -->
+    <div id="leftEdgeGroup" class="sidebar-edge-group-left">
+        <button id="leftSidebarEdgeBtn" class="sidebar-edge-tab sidebar-edge-left hidden" title="Categories">
+            <i class="fas fa-folder-open"></i>
+        </button>
+        <button id="leftEdgeThemeBtn" class="sidebar-edge-tab sidebar-edge-left sidebar-edge-circle-left sidebar-edge-theme hidden" title="Theme (Colors & Backgrounds)">
+            <i class="fas fa-palette text-pink-500"></i>
+        </button>
+    </div>
+
+    <div id="rightEdgeGroup" class="sidebar-edge-group-right">
+        <button id="rightSidebarEdgeBtn" class="sidebar-edge-tab sidebar-edge-right hidden" title="Settings">
+            <i class="fas fa-cog"></i>
+        </button>
+        <div class="relative flex items-center">
+            <span id="rightEdgeTimerBadge" class="edge-timer-countdown-pill hidden">25:00</span>
+            <button id="rightEdgeTimerBtn" class="sidebar-edge-tab sidebar-edge-right sidebar-edge-circle hidden" title="Study Timer">
+                <i class="fas fa-stopwatch text-indigo-500"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- === WORKSPACE LAYOUT (Left Sidebar + Center Content + Right Sidebar) === -->
+    <div id="appWorkspace" class="workspace-shell">
+
+        <!-- === LEFT SIDEBAR: CATEGORY LIST (dynamically switches between Word Categories and Phrase Categories) === -->
+        <aside id="leftSidebar" class="app-sidebar app-sidebar-left">
+            <div class="sidebar-panel-header">
+                <div class="sidebar-header-info">
+                    <div id="sidebarCategoryIcon" class="sidebar-brand-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+                        <i class="fas fa-folder-open"></i>
+                    </div>
+                    <div class="sidebar-header-text">
+                        <h3 id="sidebarCategoryHeading" class="sidebar-title truncate">Categories</h3>
+                        <p id="categoryDropdownLabel" class="sidebar-subtitle truncate">All Categories</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button id="hideLeftSidebarBtn" class="sidebar-hide-btn" title="Hide Category Sidebar">
+                        <i class="fas fa-angles-left"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Dedicated Theme Button directly UNDER the Category header (not inside category button) -->
+            <div class="sidebar-theme-bar-under px-3 py-2 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/40">
+                <button id="sidebarThemeBtn" class="left-theme-trigger-btn w-full flex items-center justify-between" title="Themes & Background">
+                    <span class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-pink-500 to-indigo-600 text-white flex items-center justify-center text-[11px] shadow-sm"><i class="fas fa-palette"></i></span>
+                        <span class="font-bold text-xs text-gray-700 dark:text-gray-200">Themes & Background</span>
+                    </span>
+                    <i class="fas fa-sliders-h text-[11px] text-gray-400"></i>
+                </button>
+            </div>
+            <div id="categoryCheckList" class="sidebar-scroll-body space-y-1"></div>
+        </aside>
+
+        <!-- === CENTER MAIN CONTAINER === -->
+        <main id="mainContainer" class="workspace-main">
+
+            <!-- 1. WORD CARD VIEW SECTION -->
+            <div id="wordSection" class="min-h-full flex flex-col pb-12 w-full">
+                <div class="card-top-bar">
+                    <div class="card-top-bar-left">
+                        <div class="card-meta-row">
+                            <span id="wordCatBadge" class="word-cat-pill">Adverbs</span>
+                            <div class="list-legend-row hidden" id="cardPosLegend" style="display: none !important;">
+                                <span class="pos-legend-item" data-pos="n"><span class="legend-dot bg-blue-500"></span><span>Noun</span></span>
+                                <span class="pos-legend-item" data-pos="v"><span class="legend-dot bg-green-500"></span><span>Verb</span></span>
+                                <span class="pos-legend-item" data-pos="adj"><span class="legend-dot bg-pink-500"></span><span>Adjective</span></span>
+                                <span class="pos-legend-item" data-pos="adv"><span class="legend-dot bg-yellow-500"></span><span>Adverb</span></span>
+                            </div>
+                            <span id="progressText" class="card-word-counter">1 / 10</span>
+                        </div>
+                        <input type="range" id="progressSlider" class="progress-slider" min="0" value="0">
+                    </div>
+                    <button id="autoPauseBtn" class="audio-btn auto-pause-btn text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-700 border border-gray-200/70 dark:border-slate-600" title="Pause / Resume auto-advance (P)" aria-label="Pause or resume auto-advance">
+                        <i class="fas fa-pause"></i>
+                    </button>
+                </div>
+
+                <div class="flex-1 flex flex-col items-center justify-start min-h-0 w-full px-4 word-card-stage">
+                    <div class="word-card-with-sides">
+                        <!-- Left Related Image (Rotated & Tucked Under) -->
+                        <div id="wordSideImgLeft" class="word-side-image word-side-image-left">
+                            <div class="word-side-image-backdrop"></div>
+                            <img id="wordSideImgLeftEl" class="word-side-image-el" alt="Related illustration" />
+                        </div>
+
+                        <!-- Center Word Card Stage with Prev/Next buttons -->
+                        <div class="card-stage-container relative flex items-center justify-center z-10 flex-shrink-0">
+                            <!-- Floating Left Prev Button (Screenshot 1) -->
+                            <button id="prevBtn" class="floating-card-nav floating-card-nav-left shadow-md" title="Previous word (Left arrow ←)" aria-label="Previous word">
+                                <i class="fas fa-chevron-left text-sm"></i>
+                            </button>
+
+                            <!-- Main Word Card (Screenshot 1) -->
+                            <div id="flashcardCard" class="screenshot-word-card">
+                                <!-- Top-Left Part of Speech Badge -->
+                                <div id="cardPosBadge" class="card-corner-badge pos-n" title="Part of Speech">
+                                    <span class="badge-dot"></span>
+                                    <span id="cardPosBadgeText">Noun</span>
+                                </div>
+
+                                <!-- Favorite Star in Top-Right -->
+                                <button id="favoriteBtn" class="card-star-btn" title="Add to favorites (F)" aria-label="Toggle favorite">
+                                    <i class="far fa-star"></i>
+                                </button>
+
+                                <div id="flashcardInner" class="flashcard-inner w-full flex flex-col items-center">
+                                    <!-- Top Animated Emoji (Google Noto Emoji Animation) -->
+                                    <div class="card-emoji-container">
+                                        <img id="cardEmojiImg" class="card-animated-emoji" src="https://fonts.gstatic.com/s/e/notoemoji/latest/1f3de_fe0f/512.webp" alt="emoji" />
+                                        <span id="cardEmoji" class="hidden text-5xl">🏞️</span>
+                                    </div>
+
+                                    <!-- Word Title + Audio Speaker -->
+                                    <div class="card-title-row">
+                                        <h2 id="cardWord" class="card-word-title">Valley</h2>
+                                        <button id="wordAudioBtn" class="card-speaker-btn" title="Listen to word">
+                                            <i class="fas fa-volume-up"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Part of Speech & Bangla Spelling -->
+                                    <div id="cardDetails" class="card-details-sub bangla">
+                                        (n.) ভ্যালি
+                                    </div>
+
+                                    <!-- Middle Meaning Box (Light Blue) -->
+                                    <div class="card-meaning-box">
+                                        <!-- Row 1: Bangla Meaning -->
+                                        <div class="meaning-row">
+                                            <span class="flag-icon select-none">🇧🇩</span>
+                                            <span class="meaning-divider">|</span>
+                                            <span id="cardBanglaMeaning" class="bangla-meaning-text bangla">উপত্যকা</span>
+                                        </div>
+                                        <!-- Row 2: English Meaning -->
+                                        <div class="meaning-row meaning-row-en">
+                                            <span class="globe-icon select-none">🌍</span>
+                                            <span class="meaning-divider">|</span>
+                                            <span id="cardEnglishMeaning" class="english-meaning-text">Low area between hills.</span>
+                                            <button id="meaningAudioBtn" class="audio-btn text-xs text-gray-400 hover:text-blue-500 ml-auto p-0.5" title="Listen to English meaning">
+                                                <i class="fas fa-volume-up"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Synonyms & Antonyms (Two side-by-side boxes) -->
+                                    <div class="card-syn-anto-grid">
+                                        <!-- Synonym: Light Green -->
+                                        <div class="syn-box">
+                                            <span class="syn-icon"><i class="fas fa-plus"></i></span>
+                                            <span class="box-divider">|</span>
+                                            <span id="cardSyn" class="syn-text">Dale</span>
+                                        </div>
+                                        <!-- Antonym: Light Pink/Red -->
+                                        <div class="anto-box">
+                                            <span class="anto-icon"><i class="fas fa-minus"></i></span>
+                                            <span class="box-divider">|</span>
+                                            <span id="cardAnto" class="anto-text">Mountain</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Bottom Example Sentence -->
+                                    <div class="card-example-section">
+                                        <div class="example-en-row">
+                                            <p id="cardExampleEn" class="example-en-text">The <span class="example-highlight">valley</span> is fertile.</p>
+                                            <button id="exampleAudioBtn" class="example-audio-btn" title="Listen to example">
+                                                <i class="fas fa-volume-up"></i>
+                                            </button>
+                                        </div>
+                                        <p id="cardExampleBn" class="example-bn-text bangla">উপত্যকা উর্বর।</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Floating Right Next Button (Screenshot 1) -->
+                            <button id="nextBtn" class="floating-card-nav floating-card-nav-right shadow-md" title="Next word">
+                                <i class="fas fa-chevron-right text-sm"></i>
+                            </button>
+                        </div>
+
+                        <!-- Right Related Image (Rotated & Tucked Under) -->
+                        <div id="wordSideImgRight" class="word-side-image word-side-image-right">
+                            <div class="word-side-image-backdrop"></div>
+                            <img id="wordSideImgRightEl" class="word-side-image-el" alt="Related photo" />
+                        </div>
+                    </div>
+
+                    <div class="hidden" style="display: none !important;">
+                        <div id="autoAdvanceIndicator" class="hidden">
+                            <span id="countdown">2s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PHRASE SECTION (Phrase Card View) -->
+            <div id="phraseSection" class="hidden flex-col pb-12 min-h-full w-full">
+                <!-- Phrase Tense Indicator Bar (hidden, tense is displayed on the phrase card) -->
+                <div class="phrase-mode-bar justify-center hidden" style="display: none !important;">
+                    <div class="list-legend-row" id="phraseTenseLegend">
+                        <span class="pos-legend-item" data-tense="pr"><span class="legend-dot bg-green-500"></span><span>Present</span></span>
+                        <span class="pos-legend-item" data-tense="pa"><span class="legend-dot bg-pink-500"></span><span>Past</span></span>
+                        <span class="pos-legend-item" data-tense="fu"><span class="legend-dot bg-blue-500"></span><span>Future</span></span>
+                    </div>
+                </div>
+
+                <!-- PHRASE SUB-SECTION SWITCH: Sentence (existing card view) | Video (movie clips) -->
+                <div class="phrase-sub-switch-wrap">
+                    <div class="section-toggle phrase-sub-switch" id="phraseSubToggle" role="tablist" aria-label="Phrase view">
+                        <button id="phraseSentenceBtn" class="section-toggle-btn active" role="tab" aria-selected="true" title="Sentence cards">
+                            <i class="fas fa-align-left"></i><span>Sentence</span>
+                        </button>
+                        <button id="phraseVideoBtn" class="section-toggle-btn" role="tab" aria-selected="false" title="Movie clips for each phrase">
+                            <i class="fas fa-film"></i><span>Video</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PHRASE VIDEO PAGE: one full video stage, sentence lists overlaid, subtitle line, bottom search bar -->
+                <div id="phraseVideoContainer" class="hidden pv-root" aria-label="Phrase video clips">
+                    <div class="pv-chips" id="pvChips" role="tablist" aria-label="Video categories"></div>
+                    <div class="pv-stage" id="pvScreen">
+                        <iframe id="pvFrame" title="Movie clip" referrerpolicy="no-referrer" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+                        <div class="pv-frame-loading" id="pvFrameLoading"><i class="fas fa-circle-notch fa-spin"></i> Finding a clip…</div>
+                        <aside class="pv-side pv-side-left" aria-label="Phrases"><ol class="pv-list" id="pvList"></ol></aside>
+                        <aside class="pv-side pv-side-right" aria-hidden="true"><ol class="pv-list" id="pvListR"></ol></aside>
+                        <div class="pv-popnote hidden" id="pvPopNote"><i class="fas fa-film"></i><p id="pvPopText"></p><button id="pvReopenBtn" type="button">Play in player window</button></div>
+                        <div class="pv-sub" id="pvSub"></div>
+                        <div class="pv-credit"><span id="pvSrc"></span><a id="pvOpenLink" target="_blank" rel="noopener noreferrer">Open clip site</a></div>
+                    </div>
+                    <div class="pv-bar">
+                        <span class="pv-lang">EN</span>
+                        <input class="pv-query" id="pvQuery" type="search" placeholder="Type any phrase…" enterkeyhint="search" autocomplete="off" spellcheck="false">
+                        <button class="pv-icon" id="pvClearBtn" aria-label="Clear" title="Clear"><i class="fas fa-times"></i></button>
+                        <button class="pv-icon" id="pvShuffleBtn" aria-label="Random clip" title="Random clip"><i class="fas fa-dice"></i></button>
+                        <button class="pv-icon" id="pvModeBtn" aria-label="Player mode" title="Player: embedded / separate window"><i class="fas fa-window-restore"></i></button>
+                        <button class="pv-icon" id="pvListBtn" aria-label="Show or hide phrase lists" title="Show or hide lists"><i class="fas fa-list"></i></button>
+                        <span class="pv-pos" id="pvPos">0 / 0</span>
+                        <button class="pv-icon" id="pvPrevBtn" aria-label="Previous phrase" title="Previous"><i class="fas fa-chevron-up"></i></button>
+                        <button class="pv-icon" id="pvNextBtn" aria-label="Next phrase" title="Next"><i class="fas fa-chevron-down"></i></button>
+                        <button class="pv-icon" id="pvFullBtn" aria-label="Fullscreen" title="Fullscreen"><i class="fas fa-expand"></i></button>
+                    </div>
+                </div>
+
+                <!-- PHRASE CARD VIEW -->
+                <div id="phraseCardViewContainer" class="flex-1 flex flex-col min-h-0 w-full">
+                    <div class="card-top-bar">
+                        <div class="card-top-bar-left">
+                            <div class="card-meta-row">
+                                <span id="phraseCatBadge" class="phrase-cat-pill">Expressions</span>
+                                <span id="phraseProgressText" class="card-word-counter">1 / 10</span>
+                            </div>
+                            <input type="range" id="phraseProgressSlider" class="progress-slider" min="0" value="0">
+                        </div>
+                        <button id="phraseAutoPauseBtn" class="audio-btn auto-pause-btn text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-700 border border-gray-200/70 dark:border-slate-600" title="Pause / Resume auto-advance (P)" aria-label="Pause or resume auto-advance">
+                            <i class="fas fa-pause"></i>
+                        </button>
+                    </div>
+
+                    <div class="flex-1 flex flex-col items-center justify-start min-h-0 w-full px-4 word-card-stage">
+                        <div class="card-wrapper phrase-card-wrapper">
+                            <button id="phrasePrevBtn" class="card-nav ripple" title="Previous phrase (Left arrow ←)" aria-label="Previous phrase"><i class="fas fa-chevron-left"></i></button>
+                            <div id="phraseFlashcardCard" class="modern-card flashcard-main phrase-card-main active-t-pr">
+                                <!-- Top-Left Phrase Tense Badge -->
+                                <div id="phraseTenseBadge" class="card-corner-badge tense-pr" title="Tense">
+                                    <span class="badge-dot"></span>
+                                    <span id="phraseTenseBadgeText">Present</span>
+                                </div>
+                                <!-- Favorite Star in Top-Right (matching Word Card) -->
+                                <button id="phraseFavoriteBtn" class="card-star-btn" title="Add to favorites (F)" aria-label="Toggle favorite"><i class="far fa-star"></i></button>
+                                <div id="phraseFlashcardInner" class="phrase-card-static-body">
+                                    <!-- Animated Noto Emoji for phrases -->
+                                    <div class="phrase-emoji-container flex justify-center items-center mb-3">
+                                        <img id="phraseCardEmojiImg" class="card-animated-emoji" src="https://fonts.gstatic.com/s/e/notoemoji/latest/2728/512.webp" alt="phrase emoji" />
+                                        <div id="phraseCardEmoji" class="phrase-card-emoji select-none hidden"></div>
+                                    </div>
+                                    <div class="flex items-center justify-center gap-2.5 w-full phrase-en-row">
+                                        <h3 id="phraseCardEn" class="font-bold glass-text-strong leading-snug"></h3>
+                                        <button id="phraseAudioBtn" class="audio-btn glass-icon-circle text-indigo-600 dark:text-indigo-300 text-xl p-2 rounded-full flex-shrink-0" title="Listen to phrase (Spacebar)" aria-label="Listen to phrase pronunciation"><i class="fas fa-volume-up"></i></button>
+                                    </div>
+                                    <p id="phraseCardBn" class="bangla text-center text-base sm:text-lg font-medium text-gray-500 dark:text-gray-400 mt-2.5 leading-relaxed px-2"></p>
+                                </div>
+                            </div>
+                            <button id="phraseNextBtn" class="card-nav ripple" title="Next phrase (Right arrow →)" aria-label="Next phrase"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                        <div class="hidden" style="display: none !important;">
+                            <div id="phraseAutoAdvanceIndicator" class="hidden">
+                                <span id="phraseCountdown">0s</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- === RIGHT SIDEBAR: SETTINGS & PROGRESS SECTIONS === -->
+        <aside id="rightSidebar" class="app-sidebar app-sidebar-right">
+            <div class="sidebar-panel-header right-sidebar-header">
+                <button id="hideRightSidebarBtn" class="sidebar-hide-btn" title="Hide Sidebar">
+                    <i class="fas fa-angles-right"></i>
+                </button>
+                <div class="section-toggle flex-1 min-w-0" id="rightSidebarToggle">
+                    <button id="rightSettingsTabBtn" class="section-toggle-btn active" title="Settings">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </button>
+                    <button id="rightProgressTabBtn" class="section-toggle-btn" title="Progress" style="display:none" tabindex="-1" aria-hidden="true">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Progress</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Dedicated Timer Button directly UNDER the Settings/Progress section (not inside settings header) -->
+            <div class="sidebar-timer-bar-under px-3 py-2 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/40">
+                <button id="sidebarTimerTriggerBtn" class="right-timer-trigger-btn w-full flex items-center justify-between" title="Study Timer">
+                    <span class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-[11px] shadow-sm"><i class="fas fa-stopwatch"></i></span>
+                        <span class="font-bold text-xs text-gray-700 dark:text-gray-200">Study Timer</span>
+                    </span>
+                    <span id="sidebarTimerBadge" class="timer-tab-mini-badge font-mono text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-slate-800 px-2 py-0.5 rounded-full">25:00</span>
+                </button>
+            </div>
+
+            <!-- SETTINGS PANEL (Default Active) -->
+            <div id="rightSettingsPanel" class="sidebar-scroll-body">
+                <div class="settings-section">
+                    <h4 class="settings-section-title">Appearance</h4>
+                    <div class="settings-row settings-row-last">
+                        <span>Dark mode</span>
+                        <label class="toggle-switch"><input type="checkbox" id="darkModeToggle"><span class="toggle-slider"></span></label>
+                    </div>
+                    <div class="settings-row settings-row-last hidden">
+                        <span>Theme</span>
+                        <select id="themeSelect" class="bg-gray-100 dark:bg-slate-700 dark:text-white text-sm rounded px-3 py-1.5 outline-none border border-transparent focus:border-indigo-500 transition">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- WORD SETTINGS GROUP (shown in Card View & Word View) -->
+                <div id="wordSettingsGroup">
+                    <div class="settings-section">
+                        <h4 class="settings-section-title">Word Audio</h4>
+                        <div class="settings-row">
+                            <span>Word</span>
+                            <label class="toggle-switch"><input type="checkbox" id="wordAudioToggle" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="settings-row">
+                            <span>Meaning</span>
+                            <label class="toggle-switch"><input type="checkbox" id="meaningAudioToggle" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="settings-row settings-row-last">
+                            <span>Example</span>
+                            <label class="toggle-switch"><input type="checkbox" id="exampleAudioToggle"><span class="toggle-slider"></span></label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h4 class="settings-section-title">Word Practice</h4>
+                        <div class="settings-row">
+                            <span><i class="fas fa-microphone-alt text-indigo-500 mr-1.5"></i>Word Voice</span>
+                            <label class="toggle-switch"><input type="checkbox" id="wordVoiceToggle"><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="settings-row settings-row-last">
+                            <span><i class="fas fa-keyboard text-indigo-500 mr-1.5"></i>Word Writing</span>
+                            <label class="toggle-switch"><input type="checkbox" id="wordWritingToggle"><span class="toggle-slider"></span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PHRASE SETTINGS GROUP (shown in Phrase View) -->
+                <div id="phraseSettingsGroup" class="hidden">
+                    <div class="settings-section">
+                        <h4 class="settings-section-title">Phrase Display</h4>
+                        <div class="settings-row">
+                            <span>Pattern Underline</span>
+                            <label class="toggle-switch"><input type="checkbox" id="phrasePatternToggle" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="settings-row settings-row-last">
+                            <span>Bangla Translation</span>
+                            <label class="toggle-switch"><input type="checkbox" id="phraseBanglaToggle" checked><span class="toggle-slider"></span></label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h4 class="settings-section-title">Phrase Audio</h4>
+                        <div class="settings-row settings-row-last">
+                            <span>Speak Phrase Auto</span>
+                            <label class="toggle-switch"><input type="checkbox" id="phraseAudioToggle" checked><span class="toggle-slider"></span></label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h4 class="settings-section-title">Phrase Practice</h4>
+                        <div class="settings-row">
+                            <span><i class="fas fa-microphone-alt text-indigo-500 mr-1.5"></i>Phrase Speaking</span>
+                            <label class="toggle-switch"><input type="checkbox" id="phraseVoiceToggle"><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="settings-row settings-row-last">
+                            <span><i class="fas fa-keyboard text-indigo-500 mr-1.5"></i>Phrase Writing</span>
+                            <label class="toggle-switch"><input type="checkbox" id="phraseWritingToggle"><span class="toggle-slider"></span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SHARED VOICE & AUTO-ADVANCE & APPEARANCE SETTINGS -->
+                <div class="settings-section">
+                    <h4 class="settings-section-title">Voice Accent (US / UK)</h4>
+                    <div class="settings-row settings-row-stack settings-row-last">
+                        <div class="flex items-center justify-between w-full mb-1.5">
+                            <span><i class="fas fa-volume-up text-indigo-500 mr-1.5"></i>Select Voice</span>
+                            <button id="testVoiceBtn" class="voice-preview-btn" title="Test selected voice">
+                                <i class="fas fa-play"></i> Preview
+                            </button>
+                        </div>
+                        <select id="voiceSelect" class="voice-select-dropdown"></select>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4 class="settings-section-title" id="autoAdvanceSectionTitle">Auto Advance</h4>
+                    <div class="flex items-center gap-3 py-2">
+                        <input type="range" min="0" max="20" value="2" class="flex-1 h-2 bg-gray-200 dark:bg-slate-700 rounded-lg" id="autoAdvanceTime">
+                        <span id="timeValue" class="font-mono font-bold text-indigo-600 w-10 text-right">2s</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+    <!-- === VOICE TEST POPUP === -->
+    <div id="voiceTestModal" class="modal-overlay">
+        <div class="modal-content shadow-2xl text-center">
+            <div class="modal-header-brand">
+                <div class="modal-header-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);"><i class="fas fa-microphone-alt"></i></div>
+                <h3 class="modal-header-title">Pronunciation Check</h3>
+                <button id="closeVoiceTest" class="modal-close-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="flex items-center justify-center gap-3 mb-2">
+                <h3 id="voiceTestWord" class="text-2xl font-bold text-gray-900 dark:text-white"></h3>
+                <button id="voiceTestAudioBtn" class="audio-btn text-indigo-500 text-xl"><i class="fas fa-volume-up"></i></button>
+            </div>
+            <p id="voiceTestStatus" class="text-sm text-gray-500 dark:text-gray-400 mb-6 min-h-[20px]">Tap the mic and speak</p>
+            <button id="voiceTestMic" class="voice-mic-btn"><i class="fas fa-microphone"></i></button>
+        </div>
+    </div>
+
+    <!-- === WRITING TEST POPUP === -->
+    <div id="writingTestModal" class="modal-overlay">
+        <div class="modal-content shadow-2xl">
+            <div class="modal-header-brand">
+                <div class="modal-header-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);"><i class="fas fa-keyboard"></i></div>
+                <h3 class="modal-header-title" id="writingTestStageLabel">Step 1 of 2</h3>
+                <button id="closeWritingTest" class="modal-close-btn"><i class="fas fa-times"></i></button>
+            </div>
+            <p id="writingTestPrompt" class="text-sm text-gray-600 dark:text-gray-300 mb-2">Type the text shown below:</p>
+            <div id="writingTestWordShown" class="text-xl font-bold text-center py-3 px-2 mb-3 rounded-xl bg-indigo-50 dark:bg-slate-700 text-indigo-700 dark:text-indigo-300"></div>
+            <input id="writingTestInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="writing-test-input" placeholder="Type here...">
+            <p id="writingTestFeedback" class="text-sm text-center h-5 mt-2 font-medium"></p>
+            <button id="writingTestSubmit" class="writing-test-submit">Check</button>
+        </div>
+    </div>
+
+    <button id="listBackToTop" class="fixed bottom-20 right-6 w-9 h-9 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center z-30 opacity-90 hover:opacity-100 hidden">
+        <i class="fas fa-arrow-up text-xs"></i>
+    </button>
+    <button id="backToTopBtn" class="fixed bottom-6 right-6 w-10 h-10 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center z-40 hover:bg-indigo-700 back-to-top"><i class="fas fa-arrow-up"></i></button>
+
+    <!-- === SMALL POPUP 1: THEME OPTIONS (COLORS & IMAGES) BESIDE LEFT-SIDE CATEGORY BUTTON === -->
+    <div id="leftThemePopup" class="floating-tool-popup left-theme-popup hidden" role="dialog" aria-label="Theme Colors and Images">
+        <div class="tool-popup-header">
+            <div class="flex items-center gap-2">
+                <span class="tool-popup-icon bg-gradient-to-br from-pink-500 to-indigo-600"><i class="fas fa-palette"></i></span>
+                <div>
+                    <h4 class="tool-popup-title">Themes & Background</h4>
+                    <p class="tool-popup-subtitle">Colors, Scenery & Word Images</p>
+                </div>
+            </div>
+            <button id="closeLeftThemePopup" class="modal-close-btn"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="tool-popup-body">
+            <!-- Color Themes -->
+            <div class="tool-section-label">Color Themes</div>
+            <div id="colorThemeGrid" class="color-theme-grid"></div>
+
+            <!-- Background Image Themes -->
+            <div class="tool-section-label mt-3">Background Themes</div>
+            <div id="imageThemeGrid" class="image-theme-grid"></div>
+        </div>
+    </div>
+
+    <!-- === FLOATING TIMER POPUP (Separated from Settings) === -->
+    <div id="timerFlyoutPopup" class="floating-tool-popup timer-flyout-popup hidden" role="dialog" aria-label="Study Timer">
+        <div class="timer-popup-header flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-slate-700/60 w-full">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs"><i class="fas fa-stopwatch"></i></span>
+                <h4 class="text-xs font-extrabold text-gray-800 dark:text-gray-100 uppercase tracking-wide">Study Timer</h4>
+            </div>
+            <!-- Music Control Pill with Vinyl disc, Speaker button, and '-' Close Button -->
+            <div class="timer-music-pill-wrapper relative flex items-center">
+                <div id="studyMusicPill" class="timer-music-pill" title="Study Music Tracks">
+                    <span id="musicVinylDisc" class="music-vinyl-disc" title="Choose Music Track">
+                        <span class="vinyl-groove"></span>
+                    </span>
+                    <button id="musicMuteToggleBtn" class="music-speaker-btn" title="Toggle Mute / Unmute">
+                        <i id="musicSpeakerIcon" class="fas fa-volume-up"></i>
+                    </button>
+                    <button id="closeTimerPopupBtn" class="music-menu-dash-btn" title="Close Timer Pop-up">
+                        <i class="fas fa-minus"></i>
+                    </button>
+                </div>
+
+                <!-- Floating Music Style Dropdown -->
+                <div id="musicDropdownMenu" class="music-dropdown-menu hidden" role="menu">
+                    <button class="music-menu-item" data-track="focus">
+                        <span class="music-item-badge bg-gradient-to-br from-indigo-500 to-purple-600"><i class="fas fa-user"></i></span>
+                        <span class="music-item-title">Focus</span>
+                        <i class="fas fa-check music-check-icon hidden"></i>
+                    </button>
+                    <button class="music-menu-item" data-track="dramatic">
+                        <span class="music-item-badge bg-gradient-to-br from-purple-600 to-fuchsia-600"><i class="fas fa-mask"></i></span>
+                        <span class="music-item-title">Dramatic</span>
+                        <i class="fas fa-check music-check-icon hidden"></i>
+                    </button>
+                    <button class="music-menu-item" data-track="upbeat">
+                        <span class="music-item-badge bg-gradient-to-br from-amber-400 to-yellow-500"><i class="fas fa-heart"></i></span>
+                        <span class="music-item-title">Upbeat</span>
+                        <i class="fas fa-check music-check-icon hidden"></i>
+                    </button>
+                    <button class="music-menu-item active" data-track="energetic">
+                        <span class="music-item-badge bg-gradient-to-br from-rose-500 to-red-600"><i class="fas fa-sun"></i></span>
+                        <span class="music-item-title">Energetic</span>
+                        <i class="fas fa-check music-check-icon"></i>
+                    </button>
+                    <button class="music-menu-item" data-track="lofi">
+                        <span class="music-item-badge bg-gradient-to-br from-teal-400 to-cyan-600"><i class="fas fa-water"></i></span>
+                        <span class="music-item-title">Lo-fi</span>
+                        <i class="fas fa-check music-check-icon hidden"></i>
+                    </button>
+                    <div class="music-menu-divider"></div>
+                    <button class="music-menu-item music-menu-item-off" data-track="off">
+                        <span class="music-item-badge bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-gray-300"><i class="fas fa-volume-mute"></i></span>
+                        <span class="music-item-title">No music</span>
+                        <i class="fas fa-check music-check-icon hidden"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="timer-popup-body flex flex-col items-center justify-start pt-1 pb-1">
+            <!-- Circular Timer Widget -->
+            <div class="circular-timer-widget">
+                <svg class="timer-svg-ring" viewBox="0 0 240 240">
+                    <defs>
+                        <linearGradient id="timerRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#8b5cf6" />
+                            <stop offset="50%" stop-color="#3b82f6" />
+                            <stop offset="100%" stop-color="#06b6d4" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="timer-track" cx="120" cy="120" r="102" />
+                    <circle id="timerProgressArc" class="timer-progress-arc" cx="120" cy="120" r="102" />
+                </svg>
+
+                <!-- Center Content Inside Circle -->
+                <div class="timer-center-content">
+                    <div class="timer-step-pill">
+                        <button id="timerSubMinBtn" class="timer-step-btn" title="Subtract 1 minute">−</button>
+                        <span id="timerStepLabel" class="timer-step-text">1 min</span>
+                        <button id="timerAddMinBtn" class="timer-step-btn" title="Add 1 minute">+</button>
+                    </div>
+
+                    <div id="studyTimerDisplay" class="timer-hero-digits">25:00</div>
+
+                    <div class="timer-action-row">
+                        <button id="timerStartPauseBtn" class="timer-play-circle-btn" title="Start / Pause">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button id="timerResetBtn" class="timer-reset-circle-btn" title="Reset Timer">
+                            <i class="fas fa-redo-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRESETS SECTION UNDER THE TIMER -->
+            <div class="timer-presets-section mt-4 w-full px-1">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Presets</span>
+                    <span class="text-[11px] text-indigo-500 font-bold" id="timerPresetActiveLabel">25 min</span>
+                </div>
+                <div class="timer-preset-grid">
+                    <button class="timer-preset-btn" data-min="5">5m</button>
+                    <button class="timer-preset-btn" data-min="10">10m</button>
+                    <button class="timer-preset-btn" data-min="15">15m</button>
+                    <button class="timer-preset-btn" data-min="20">20m</button>
+                    <button class="timer-preset-btn active" data-min="25">25m</button>
+                    <button class="timer-preset-btn" data-min="30">30m</button>
+                    <button class="timer-preset-btn" data-min="45">45m</button>
+                    <button class="timer-preset-btn" data-min="60">60m</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === TIMER FINISHED REMINDER ALARM MODAL === -->
+    <div id="timerAlarmModal" class="modal-overlay">
+        <div class="modal-content text-center">
+            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-3xl mx-auto mb-3 shadow-lg animate-bounce">
+                <i class="fas fa-bell"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-gray-900 dark:text-white mb-1">Time's Up!</h3>
+            <p id="timerAlarmSubtitle" class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-1">Your study timer has finished.</p>
+            <p id="timerAlarmGoalText" class="text-xs text-gray-500 dark:text-gray-300 bg-gray-50 dark:bg-slate-800 py-2 px-3 rounded-xl mb-4"></p>
+            <div class="flex items-center gap-2">
+                <button id="timerAlarmSnoozeBtn" class="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 hover:bg-amber-200 transition">
+                    <i class="fas fa-clock mr-1"></i>+5m Snooze
+                </button>
+                <button id="timerAlarmRestartBtn" class="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-indigo-50 text-indigo-700 dark:bg-slate-700 dark:text-indigo-300 hover:bg-indigo-100 transition">
+                    <i class="fas fa-redo mr-1"></i>Restart
+                </button>
+                <button id="timerAlarmDismissBtn" class="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md hover:opacity-95 transition">
+                    Dismiss
+                </button>
+            </div>
+        </div>
+    </div>
+    <audio id="ttsAudio" referrerpolicy="no-referrer" style="display: none;"></audio>
+
+    <!-- Immediate outcome feedback & system confirmations toast container -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="/data.js"></script>
+    <script src="/phraseData.js"></script>
+    <!-- Progress popup (opened from the header) -->
+    <div id="progressPopup" class="floating-tool-popup progress-popup hidden" role="dialog" aria-label="Study progress">
+        <div class="progress-popup-head"><strong>Progress</strong><button id="progressPopupClose" type="button" aria-label="Close"><i class="fas fa-times"></i></button></div>
+            <!-- PROGRESS PANEL (Enhanced 7-Day Progress Bar & Learning Analytics) -->
+            <div id="progressPopupBody" class="pg">
+                <!-- 1. Today -->
+                <section class="pg-block">
+                    <header class="pg-head">
+                        <h3 id="progressModeHeading" class="pg-title"><span>Today</span></h3>
+                        <span id="progressTodayTotalBadge" class="pg-badge">0 items</span>
+                    </header>
+                    <div class="pg-tiles">
+                        <div class="pg-tile pg-word" id="todayWordCard"><span class="pg-tile-label"><i class="pg-dot"></i>Words</span><strong id="todayWordViewCount">0</strong></div>
+                        <div class="pg-tile pg-phrase" id="todayPhraseCard"><span class="pg-tile-label"><i class="pg-dot"></i>Phrases</span><strong id="todayPhraseViewCount">0</strong></div>
+                    </div>
+                    <div class="pg-split" id="todayRatioProgressBar" aria-hidden="true">
+                        <div id="todayWordRatioBar" class="pg-split-word" style="width: 0%;"></div>
+                        <div id="todayPhraseRatioBar" class="pg-split-phrase" style="width: 0%;"></div>
+                    </div>
+                    <p class="pg-split-note"><span><span id="todayWordRatioPct">0%</span> words</span><span><span id="todayPhraseRatioPct">0%</span> phrases</span></p>
+                </section>
+
+                <!-- 2. Last 7 days -->
+                <section class="pg-block">
+                    <header class="pg-head">
+                        <h3 class="pg-title"><span>Last 7 days</span></h3>
+                        <span class="pg-legend"><span><i class="pg-dot pg-dot-word"></i>Words</span><span><i class="pg-dot pg-dot-phrase"></i>Phrases</span></span>
+                    </header>
+                    <div id="weekChart" class="pg-chart"></div>
+                    <div id="progressDayDetail" class="pg-day">
+                        <span id="progressDayDetailDate" class="pg-day-date">Today</span>
+                        <span id="progressDayDetailWords">0 words</span><span class="pg-sep">·</span>
+                        <span id="progressDayDetailPhrases">0 phrases</span><span class="pg-sep">·</span>
+                        <b id="progressDayDetailTotal">0 total</b>
+                    </div>
+                </section>
+
+                <!-- 3. Summary -->
+                <section class="pg-block pg-facts">
+                    <div><span class="pg-fact-label"><i class="fas fa-fire"></i>Streak</span><strong id="studyStreakCount">1 Day</strong></div>
+                    <div><span class="pg-fact-label"><i class="fas fa-calendar-check"></i>This week</span><strong id="weekTotalCombinedCount">0 items</strong></div>
+                    <div><span class="pg-fact-label"><i class="fas fa-star"></i>Favorites</span><strong><span id="favWordCount">0</span> · <span id="favPhraseCount">0</span></strong><small class="pg-cap">words · phrases</small></div>
+                </section>
+            </div>
+    </div>
+
+    <!-- Phones: floating timer and theme icons above the bottom bar; they hide themselves after 10 s -->
+    <div id="mobileFab" class="mobile-fab" aria-label="Quick tools">
+        <div class="fab-icons" id="fabIcons">
+            <button id="fabTimer" class="fab-btn" type="button" aria-label="Study timer" title="Study timer"><i class="fas fa-stopwatch"></i><span id="fabTimerBadge" class="fab-badge hidden"></span></button>
+            <button id="fabTheme" class="fab-btn" type="button" aria-label="Theme colors and background" title="Theme"><i class="fas fa-palette"></i></button>
+        </div>
+        <button id="fabToggle" class="fab-toggle" type="button" aria-label="Hide quick tools" aria-expanded="true"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <nav id="mobileNav" class="mobile-nav" aria-label="Main">
+        <button type="button" data-tab="word" class="on"><i class="fas fa-clone"></i><span>Words</span></button>
+        <button type="button" data-tab="phrase"><i class="fas fa-comment-dots"></i><span>Phrases</span></button>
+        <button type="button" data-tab="settings"><i class="fas fa-sliders"></i><span>Settings</span></button>
+    </nav>
+
+    <script src="/notoEmojiData.js"></script>
+    <script src="/app.js"></script>
+    <script src="/video.js"></script>
+    <script src="/brand.js"></script>
+</body>
+</html>
