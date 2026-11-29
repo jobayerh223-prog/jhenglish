@@ -1,0 +1,6 @@
+{
+  "name": "Words Flash Cards (শব্দ ফ্ল্যাশকার্ড)",
+  "description": "Interactive English-Bangla vocabulary flashcard application with audio pronunciation, voice and writing practice tests, category filters, and activity tracking.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
